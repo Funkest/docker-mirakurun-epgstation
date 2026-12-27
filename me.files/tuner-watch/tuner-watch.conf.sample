@@ -1,0 +1,18 @@
+# tuner-watch configuration, sourced by bash. install as /etc/tuner-watch.conf (root, mode 600)
+# the ntfy topic name is the only secret: never commit the real value
+NTFY_URL=
+EXPECTED_TUNERS=2
+# 1 = after HALT_AFTER_SEC of a hard failure, stop containers, sync, remount ro and halt (manual power cycle needed)
+HALT_ENABLED=1
+HALT_AFTER_SEC=600
+RENOTIFY_SEC=600
+HEARTBEAT_HOUR=9
+FLOOD_LINES_PER_MIN=1000
+RECORDING_DIR=/home/user/Videos
+COMPOSE_DIR=/home/user/docker-mirakurun-epgstation
+DIAG_DIR=/home/user/ssd-diagnostics
+# packet loss check of the recording being written (defaults)
+#TS_MAX_ERRORS=20
+#TS_SAMPLE_MB=16
+#TS_ACTIVE_SEC=90
+#TS_RENOTIFY_SEC=21600

@@ -1,0 +1,11 @@
+[Unit]
+Description=run tuner-watch every minute
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=10s
+Unit=tuner-watch.service
+
+[Install]
+WantedBy=timers.target
