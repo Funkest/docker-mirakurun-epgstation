@@ -35,6 +35,8 @@ CONF="${TUNER_WATCH_CONF:-/etc/tuner-watch.conf}"
 : "${TS_SAMPLE_MB:=16}"
 : "${TS_ACTIVE_SEC:=90}"         # a recording modified within this many seconds counts as being written
 : "${TS_RENOTIFY_SEC:=21600}"    # re-send interval while packet loss is the only failure
+: "${EPGSTATION_URL:=http://localhost:8888}"
+: "${REC_STALL_SEC:=60}"         # a running recording is written several times a second
 : "${STATE_DIR:=/var/lib/tuner-watch}"
 : "${LOG:=/var/log/tuner-watch.log}"
 STATE="$STATE_DIR/state"
@@ -109,6 +111,7 @@ d_pids() {  # "pid kind" per line, sorted, for the processes we care about
     ps -eo pid=,stat=,args= | awk '$2 ~ /^D/ {
         if ($3 ~ /^\[kworker.*usb_hub_wq/) print $1, "usb_hub_wq"
         else if ($3 ~ /(^|\/)dvbv5-zap$/) print $1, "dvbv5-zap"
+        else if ($3 ~ /(^|\/)perl$/ && $4 ~ /read-dvr\.pl$/) print $1, "read-dvr"  # reader of our Mirakurun fork
         else if ($3 ~ /(^|\/)cat$/ && $4 ~ /^\/dev\/dvb\//) print $1, "cat-dvb" }' | sort
 }
 if [[ -n "${TUNER_WATCH_TEST_DPIDS_FILE:-}" ]]; then  # test hook: fake the sample from a file
@@ -213,6 +216,32 @@ if (( ts_seen )); then
     fi
     printf 'streak=%s\nbad=%s\nlast=%s\n' "$ts_streak" "$ts_bad" "$ts_last" > "$TSSTATE"
 fi
+
+# (H) EPGStation is recording but the file stopped growing: the rest of the program is being lost while the tuner
+# and the part written so far look healthy (2026-12-28: both readers in Mirakurun had ended, no alert)
+rec_stalled="$(timeout 20 python3 -I - "$EPGSTATION_URL" "$RECORDING_DIR" "$REC_STALL_SEC" <<'PY'
+import json, os, sys, time, urllib.request
+url, base, limit = sys.argv[1], sys.argv[2], int(sys.argv[3])
+try:
+    records = json.load(urllib.request.urlopen(url + '/api/recording?isHalfWidth=true&limit=20', timeout=10))['records']
+except Exception:
+    sys.exit()  # EPGStation is stopped or restarting
+now, stalled = time.time(), []
+for r in records:
+    if now > r['endAt'] / 1000 + 120:
+        continue  # left over from a crash
+    for v in r.get('videoFiles') or [{'filename': ''}]:
+        try:
+            written = os.path.getmtime(os.path.join(base, v['filename'])) if v['filename'] else 0
+        except OSError:
+            written = 0
+        idle = now - max(written, r['startAt'] / 1000)
+        if idle > limit:
+            stalled.append('%s: nothing written for %d s' % (v['filename'][:50] or 'id %s' % r['id'], idle))
+print('; '.join(stalled))
+PY
+)"
+[[ -n "$rec_stalled" ]] && soft+=("(H) recording stalled: $rec_stalled")
 other_soft=${#soft[@]}
 [[ -n "$ts_bad" ]] && soft+=("(G) damaged recording: $ts_bad")
 
@@ -308,6 +337,7 @@ smart_summary() {
 RECOVER_STEPS="TO RECOVER: (1) cut Pi USB-C power, hub AC and the hub upstream cable. (2) While the Pi is off, unplug BOTH tuners from the hub, wait 10s, replug. (3) Restore hub AC, then Pi power; connect the upstream cable once the green LED blinks. Never unplug a tuner while Mirakurun is running."
 if [[ "$status" == fail ]]; then
     kind=soft; prio=4; tags="warning,tv"
+    [[ -n "$rec_stalled" ]] && prio=5
     renotify="$RENOTIFY_SEC"
     (( ${#hard[@]} == 0 && other_soft == 0 )) && renotify="$TS_RENOTIFY_SEC"
     became_hard=0
@@ -325,6 +355,7 @@ if [[ "$status" == fail ]]; then
 "Failure detected on $HOST at $(date '+%F %T').
 $( [[ $kind == hard ]] && echo "This is NOT recoverable without a manual power cycle. After ${HALT_AFTER_SEC}s without recovery the Pi will stop containers, sync, remount read-only and halt. $RECOVER_STEPS" || echo "Notify-only condition. Evidence is being saved under $DIAG_DIR/. Check the Pi; no automatic recovery." )
 $( [[ -n "$ts_bad" ]] && echo "Packet loss: recordings are being damaged now. A Pi restart alone does not clear it. $RECOVER_STEPS" )
+$( [[ -n "$rec_stalled" ]] && echo "The recording is being lost now. Stop it in EPGStation (this releases the tuner), then reserve the rest of the program again. If the tuner stays unavailable, restart the mirakurun container." )
 
 $(evidence)"
         last_notify="$now"
