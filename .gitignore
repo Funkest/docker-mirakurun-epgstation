@@ -6,6 +6,8 @@
 /recorded/*
 /mirakurun/data/*
 /mirakurun/conf/*
+!/mirakurun/conf/server.yml
+!/mirakurun/conf/tuners.yml
 /epgstation/custom.Dockerfile
 /epgstation/thumbnail/*.jpg
 /epgstation/data/streamfiles/*.ts
@@ -16,6 +18,12 @@
 !/epgstation/config/operatorLogConfig.sample.yml
 !/epgstation/config/epgUpdaterLogConfig.sample.yml
 !/epgstation/config/serviceLogConfig.sample.yml
+# production settings. stay ignored: config.yml (password), config.local.yml and channels.yml (reveal the area)
+!/epgstation/config/config.production.yml
+!/epgstation/config/enc.js
+!/epgstation/config/operatorLogConfig.yml
+!/epgstation/config/epgUpdaterLogConfig.yml
+!/epgstation/config/serviceLogConfig.yml
 /epgstation/data/*.json
-/docker-compose.yml
+/.env
 !.gitkeep

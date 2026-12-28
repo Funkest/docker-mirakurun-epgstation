@@ -1,0 +1,9 @@
+# append to /etc/samba/smb.conf (the rest is the Debian default)
+[tv]
+   comment = TV
+   path = /home/user/Videos
+   force user = user
+   read only = no
+   writable = yes
+# appears in PC network navigation
+   browsable = yes

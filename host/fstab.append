@@ -1,0 +1,3 @@
+# append to /etc/fstab. do not copy a whole fstab: PARTUUIDs of the microSD differ per card. read the UUIDs with `blkid`
+UUID=<recording partition>	/home/user/Videos	ext4	defaults,nofail,X-fstrim.notrim	0	0
+UUID=<sub storage partition> /media/user/sub_storage ext4 noauto,nofail,X-fstrim.notrim 0 0

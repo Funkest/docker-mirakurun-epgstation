@@ -1,33 +1,63 @@
 # docker-mirakurun-epgstation
 
-[Mirakurun](https://github.com/Chinachu/Mirakurun) + [EPGStation](https://github.com/l3tnun/EPGStation) の Docker コンテナ
+[Mirakurun](https://github.com/Funkest/Mirakurun) + [EPGStation](https://github.com/Funkest/EPGStation) の Docker コンテナ
 
-## Fork from [origin](https://github.com/l3tnun/docker-mirakurun-epgstation)後の更新内容
-- カードリーダ`NEC CK1506-02`を利用可能とした.
+[l3tnun/docker-mirakurun-epgstation](https://github.com/l3tnun/docker-mirakurun-epgstation) の fork. Raspberry Pi 4 で稼働中の構成そのものを置く.
+
+## branch
+
+- `fork/main`: 稼働中の構成
+- `v2`: 本家の写し. 変更しない
+
+## 本家との違い
+
+- Mirakurun, EPGStation とも fork 版の image を使う
+- `docker-compose.yml` と設定ファイルを repo に含める. password は `.env` に置く. 受信 channel の設定は含めない
+- カードリーダ `NEC CK1506-02` を使えるようにした (`mirakurun/Info.plist`)
+- チューナーを挿し直しても, コンテナの作り直しが要らない
+- `host/`: Raspberry Pi 本体の設定と, 監視スクリプト tuner-watch
+- `check-tuners.sh`: チューナーの診断
 
 ## 前提条件
 
-- Docker, docker-compose の導入が必須
+- Docker, docker compose の導入が必須
 - ホスト上の pcscd は停止する
-- チューナーのドライバが適切にインストールされていること
+- チューナーのドライバが適切にインストールされていること. PX-S1UD のファームウェア `/lib/firmware/isdbt_rio.inp` はこの repo に含まない
 
-## インストール手順
+## 再構築手順
 
 ```sh
-curl -sf https://raw.githubusercontent.com/Funkest/docker-mirakurun-epgstation/me.main/setup.sh | sh -s
+git clone -b fork/main https://github.com/Funkest/docker-mirakurun-epgstation.git
 cd docker-mirakurun-epgstation
 
-#チャンネル設定
-vim mirakurun/conf/channels.yml
+cp .env.sample .env
+vim .env
 
-#コメントアウトされている restart や user の設定を適宜変更する
-vim docker-compose.yml
+# 地域が分かる設定は repo に含まない. 控えから戻す
+cp <控え>/channels.yml mirakurun/conf/
+cp <控え>/config.local.yml epgstation/config/
+
+# config.yml の作成と image の用意. ffmpeg を source から build するため, Pi では時間が掛かる
+./setup.sh
 ```
+
+DB を backup から戻す場合は, EPGStation を起動する前に行う
+
+```sh
+docker compose up -d mysql
+docker compose exec -T mysql sh -c 'mariadb -uroot -p"$MYSQL_ROOT_PASSWORD" epgstation' < backup.sql
+```
+
+ホスト側の設定
+
+- `host/fstab.append`, `host/smb.conf.append`: それぞれ `/etc/fstab`, `/etc/samba/smb.conf` の末尾に加える. fstab の UUID は `blkid` で調べて書き入れる
+- `host/journald-persistent.conf`: `/etc/systemd/journald.conf.d/persistent.conf` に置く
+- `host/tuner-watch/`: `tuner-watch.sh` は `/usr/local/bin/`, `.service` と `.timer` は `/etc/systemd/system/`, `tuner-watch.conf.sample` は通知先を記入して `/etc/tuner-watch.conf` (mode 600) に置く
 
 ## 起動
 
 ```sh
-sudo docker-compose up -d
+sudo docker compose up -d
 ```
 
 ## チャンネルスキャン地上波のみ(取得漏れが出る場合もあるので注意)
@@ -38,21 +68,24 @@ curl -X PUT "http://localhost:40772/api/config/channels/scan"
 
 mirakurun の EPG 更新を待ってからブラウザで http://DockerHostIP:8888 へアクセスし動作を確認する
 
+`channels.yml` の控えが無い場合はこれで作る. `config.local.yml` には `channelOrder` と `excludeChannels` を書く (書式は [EPGStation の conf-manual.md](https://github.com/Funkest/EPGStation/blob/fork/main/doc/conf-manual.md#channelorder) を参照)
+
 ## 停止
 
 ```sh
-sudo docker-compose down
+sudo docker compose down
 ```
 
 ## 更新
 
 ```sh
-# mirakurunとdbを更新
-sudo docker-compose pull
+# mirakurunとdbを更新. mirakurunの版はdocker-compose.ymlのtagで決まる
+sudo docker compose pull mirakurun mysql
 # epgstationを更新
-sudo docker-compose build --pull
+sudo docker pull ghcr.io/funkest/epgstation-fork:debian
+sudo docker compose build epgstation
 # 最新のイメージを元に起動
-sudo docker-compose up -d
+sudo docker compose up -d
 ```
 
 ## 設定
@@ -70,7 +103,7 @@ sudo docker-compose up -d
 
 * 録画データ
 
-```./recorded```
+```/home/user/Videos```
 
 * サムネイル
 

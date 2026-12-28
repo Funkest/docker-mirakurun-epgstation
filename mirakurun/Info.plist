@@ -102,7 +102,7 @@
 
 	<key>ifdVendorID</key>
 	<array>
-		<-- added for 'NEC CK1506-02' -->
+		<string>0x0409</string>
 		<string>0x0409</string>
 		<string>0x072F</string>
 		<string>0x09C3</string>
@@ -670,7 +670,7 @@
 
 	<key>ifdProductID</key>
 	<array>
-		<-- added for 'NEC CK1506-02' -->
+		<string>0x018B</string>
 		<string>0x018b</string>
 		<string>0x90CC</string>
 		<string>0x0013</string>
@@ -1238,7 +1238,7 @@
 
 	<key>ifdFriendlyName</key>
 	<array>
-		<-- added -->
+		<string>NEC CK1506-02</string>
 		<string>NEC CK1506-02</string>
 		<string>ACS ACR 38U-CCID</string>
 		<string>ActivIdentity USB Reader V3</string>
