@@ -1,0 +1,11 @@
+[Unit]
+Description=run db-backup every day
+
+[Timer]
+# no recording has started in this hour in the last 120 days, and EPG gathering runs at :20 and :50
+OnCalendar=*-*-* 03:35:00
+Persistent=true
+Unit=db-backup.service
+
+[Install]
+WantedBy=timers.target

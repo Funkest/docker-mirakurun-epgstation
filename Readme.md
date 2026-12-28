@@ -15,7 +15,7 @@
 - `docker-compose.yml` と設定ファイルを repo に含める. password は `.env` に置く. 受信 channel の設定は含めない
 - カードリーダ `NEC CK1506-02` を使えるようにした (`mirakurun/Info.plist`)
 - チューナーを挿し直しても, コンテナの作り直しが要らない
-- `host/`: Raspberry Pi 本体の設定と, 監視スクリプト tuner-watch
+- `host/`: Raspberry Pi 本体の設定, 監視スクリプト tuner-watch, DB の backup スクリプト db-backup
 - `check-tuners.sh`: チューナーの診断
 
 ## 前提条件
@@ -46,6 +46,8 @@ DB を backup から戻す場合は, EPGStation を起動する前に行う
 ```sh
 docker compose up -d mysql
 docker compose exec -T mysql sh -c 'mariadb -uroot -p"$MYSQL_ROOT_PASSWORD" epgstation' < backup.sql
+# db-backup の file (.sql.gz) から戻す場合
+zcat epgstation_<日時>.sql.gz | docker compose exec -T mysql sh -c 'mariadb -uroot -p"$MYSQL_ROOT_PASSWORD" epgstation'
 ```
 
 ホスト側の設定
@@ -53,6 +55,7 @@ docker compose exec -T mysql sh -c 'mariadb -uroot -p"$MYSQL_ROOT_PASSWORD" epgs
 - `host/fstab.append`, `host/smb.conf.append`: それぞれ `/etc/fstab`, `/etc/samba/smb.conf` の末尾に加える. fstab の UUID は `blkid` で調べて書き入れる
 - `host/journald-persistent.conf`: `/etc/systemd/journald.conf.d/persistent.conf` に置く
 - `host/tuner-watch/`: `tuner-watch.sh` は `/usr/local/bin/`, `.service` と `.timer` は `/etc/systemd/system/`, `tuner-watch.conf.sample` は通知先を記入して `/etc/tuner-watch.conf` (mode 600) に置く
+- `host/db-backup/`: 置き場所は tuner-watch と同じで, 設定も `/etc/tuner-watch.conf` を共用する. `sudo systemctl enable --now db-backup.timer` で有効にする. 毎日 3:35 に DB を録画用 SSD の `db-backup/` へ取得し, 14 件を残す. 失敗した時だけ通知する
 
 ## 起動
 

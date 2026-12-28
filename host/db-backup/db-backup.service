@@ -1,0 +1,10 @@
+[Unit]
+Description=dump the EPGStation database to the recording SSD
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/db-backup.sh
+Nice=10
+IOSchedulingClass=idle
