@@ -15,7 +15,7 @@
 - `docker-compose.yml` と設定ファイルを repo に含める. password は `.env` に置く. 受信 channel の設定は含めない
 - カードリーダ `NEC CK1506-02` を使えるようにした (`mirakurun/Info.plist`)
 - チューナーを挿し直しても, コンテナの作り直しが要らない
-- `host/`: Raspberry Pi 本体の設定, 監視スクリプト tuner-watch, DB の backup スクリプト db-backup
+- `host/`: Raspberry Pi 本体の設定, 監視スクリプト tuner-watch, DB の backup スクリプト db-backup, swap を microSD から memory へ移す zram-swap
 - `check-tuners.sh`: チューナーの診断
 
 ## 前提条件
@@ -56,6 +56,8 @@ zcat epgstation_<日時>.sql.gz | docker compose exec -T mysql sh -c 'mariadb -u
 - `host/journald-persistent.conf`: `/etc/systemd/journald.conf.d/persistent.conf` に置く
 - `host/tuner-watch/`: `tuner-watch.sh` は `/usr/local/bin/`, `.service` と `.timer` は `/etc/systemd/system/`, `tuner-watch.conf.sample` は通知先を記入して `/etc/tuner-watch.conf` (mode 600) に置く
 - `host/db-backup/`: 置き場所は tuner-watch と同じで, 設定も `/etc/tuner-watch.conf` を共用する. `sudo systemctl enable --now db-backup.timer` で有効にする. 毎日 3:35 に DB を録画用 SSD の `db-backup/` へ取得し, 14 件を残す. 失敗した時だけ通知する
+- `host/zram-swap/`: `zram-swap.service` は `/etc/systemd/system/` に置く. swap を microSD 上の file から圧縮 memory (zram, 1 GB) へ移す. `sudo systemctl disable --now dphys-swapfile && sudo systemctl enable --now zram-swap`. microSD は大量に書き込むと 10 秒ほど応答しなくなり, 録画の packet が欠けることがあるため
+- desktop は使わないので起動しない. `sudo systemctl set-default multi-user.target`
 
 ## 起動
 

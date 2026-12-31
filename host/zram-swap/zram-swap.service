@@ -1,0 +1,21 @@
+# swap on compressed memory instead of /var/swap on the microSD, whose slow writes stalled the whole system
+[Unit]
+Description=zram-swap - swap on compressed memory
+After=systemd-modules-load.service
+Before=docker.service
+Conflicts=dphys-swapfile.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# reload the module, so that /dev/zram0 exists again after a stop
+ExecStartPre=-/usr/sbin/modprobe -r zram
+ExecStartPre=/usr/sbin/modprobe zram num_devices=1
+ExecStart=/usr/sbin/zramctl --algorithm zstd --size 1G /dev/zram0
+ExecStart=/usr/sbin/mkswap --label zram0 /dev/zram0
+ExecStart=/usr/sbin/swapon --priority 100 /dev/zram0
+ExecStop=/usr/sbin/swapoff /dev/zram0
+ExecStop=/usr/sbin/modprobe -r zram
+
+[Install]
+WantedBy=multi-user.target
