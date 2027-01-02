@@ -14,7 +14,7 @@
 - Mirakurun, EPGStation とも fork 版の image を使う
 - `docker-compose.yml` と設定ファイルを repo に含める. password は `.env` に置く. 受信 channel の設定は含めない
 - カードリーダ `NEC CK1506-02` を使えるようにした (`mirakurun/Info.plist`)
-- チューナーを挿し直しても, コンテナの作り直しが要らない
+- チューナーを挿し直しても, コンテナの作り直しが要らない. ただし, Mirakurun を動かしたまま全てのチューナーが同時に抜けた時は, `docker compose restart mirakurun` が要る (tuner-watch が通知する)
 - `host/`: Raspberry Pi 本体の設定, 監視スクリプト tuner-watch, DB の backup スクリプト db-backup, swap を microSD から memory へ移す zram-swap
 - `check-tuners.sh`: チューナーの診断
 

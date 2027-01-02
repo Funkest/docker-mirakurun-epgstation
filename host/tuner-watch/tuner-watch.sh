@@ -141,6 +141,26 @@ if (( n_fe < EXPECTED_TUNERS )); then
     soft+=("(B) frontend0 count=$n_fe expected=$EXPECTED_TUNERS")
 fi
 
+# (I) the host has the tuners, but the Mirakurun container does not. when all tuners are unplugged at once, /dev/dvb is
+# removed and made anew, and the bind mount keeps showing the removed one until the container is restarted
+# (2027-01-01: RECOVERED was sent although no recording could have started)
+# while Mirakurun is stopped there is nothing to compare
+if [[ -n "${TUNER_WATCH_TEST_MIRAKURUN_ROOT:-}" ]]; then  # test hook: a directory instead of the container's root
+    mirakurun_root="$TUNER_WATCH_TEST_MIRAKURUN_ROOT"
+else
+    mirakurun_pid="$(pgrep -o -f '^Mirakurun: Server')"
+    mirakurun_root="${mirakurun_pid:+/proc/$mirakurun_pid/root}"
+fi
+if [[ -n "$mirakurun_root" && -d "$mirakurun_root/" ]]; then
+    unseen=""
+    for f in /dev/dvb/adapter*/frontend0; do
+        [[ -e "$f" ]] || continue
+        # the numbers as well: a node left over from before points to a device which is gone
+        [[ "$(stat -c %t:%T "$f" 2>/dev/null)" == "$(stat -c %t:%T "$mirakurun_root$f" 2>/dev/null)" ]] || unseen+=" $(basename "$(dirname "$f")")"
+    done
+    [[ -n "$unseen" ]] && soft+=("(I) the Mirakurun container does not see:$unseen. recordings will fail until it is restarted (when nothing is recording): cd $COMPOSE_DIR && docker compose restart mirakurun")
+fi
+
 # (C) kernel log flood
 klog_1min="$(journalctl -k --since -1min --no-pager 2>/dev/null)"
 k_lines="$(printf '%s' "$klog_1min" | grep -c '')"
@@ -257,6 +277,7 @@ evidence() {
     printf '\nlast TS sample: %s\n' "${ts_last:-none}"
     printf '/dev/dvb: %s\n' "$(ls /dev/dvb 2>&1 | tr '\n' ' ')"
     printf 'frontend0: %s\n' "$(ls /dev/dvb/adapter*/frontend0 2>/dev/null | tr '\n' ' ')"
+    printf 'in the Mirakurun container: %s\n' "$( [[ -n "$mirakurun_root" ]] && ls "$mirakurun_root"/dev/dvb 2>&1 | tr '\n' ' ' || echo 'not running')"
     printf 'D-state: %s\n' "$(ps -eo pid=,stat=,args= | awk '$2 ~ /^D/' | cut -c1-80 | tr '\n' ';')"
     printf 'SSD last I/O: %s (idle %s min)\n' "$( [[ -n $lio ]] && date -d @"$lio" '+%F %T' )" "$( [[ -n $lio ]] && echo $(( (now - lio) / 60 )) )"
     printf 'journal: %s\n' "$(journalctl --disk-usage 2>/dev/null | grep -oE '[0-9.]+[KMG]')"
