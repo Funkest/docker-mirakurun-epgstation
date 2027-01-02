@@ -112,6 +112,7 @@ d_pids() {  # "pid kind" per line, sorted, for the processes we care about
         if ($3 ~ /^\[kworker.*usb_hub_wq/) print $1, "usb_hub_wq"
         else if ($3 ~ /(^|\/)dvbv5-zap$/) print $1, "dvbv5-zap"
         else if ($3 ~ /(^|\/)perl$/ && $4 ~ /read-dvr\.pl$/) print $1, "read-dvr"  # reader of our Mirakurun fork
+        else if ($3 ~ /(^|\/)perl$/ && $4 ~ /tune-dvb\.pl$/) print $1, "tune-dvb"  # the same, tuning and reading in one
         else if ($3 ~ /(^|\/)cat$/ && $4 ~ /^\/dev\/dvb\//) print $1, "cat-dvb" }' | sort
 }
 if [[ -n "${TUNER_WATCH_TEST_DPIDS_FILE:-}" ]]; then  # test hook: fake the sample from a file
