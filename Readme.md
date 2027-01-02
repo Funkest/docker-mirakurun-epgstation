@@ -7,9 +7,9 @@
 ## branch
 
 - `fork/main`: 稼働中の構成
-- `v2`: 本家の写し. 変更しない
+- `v2`: upstreamの写し. 変更しない
 
-## 本家との違い
+## upstreamとの違い
 
 - Mirakurun, EPGStation とも fork 版の image を使う
 - `docker-compose.yml` と設定ファイルを repo に含める. password は `.env` に置く. 受信 channel の設定は含めない
